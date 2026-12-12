@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STRATA AI</title>
+<style>
+:root{--bg:#050705;--g:#39FF14;--e:#0c3b1f;--p:#0b110c;--ln:#17331c;--mu:#8a968c}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:#eaf2ea;font:15px/1.5 "Segoe UI",system-ui,sans-serif;height:100vh;overflow:hidden}
+button{font:inherit;cursor:pointer;color:inherit}
+#intro{position:fixed;inset:0;z-index:50;background:var(--bg);transition:opacity .9s,transform .9s}
+#intro.out{opacity:0;transform:scale(1.15);pointer-events:none}
+#pc{width:100%;height:100%;display:block}
+#tag{position:absolute;bottom:9%;width:100%;text-align:center;letter-spacing:.3em;color:var(--g);font-size:13px;opacity:0;transition:opacity 1.5s;text-shadow:0 0 12px var(--g)}
+#skip{position:absolute;top:20px;right:24px;background:none;border:1px solid var(--ln);padding:6px 14px;border-radius:6px;color:var(--mu)}
+#skip:hover{border-color:var(--g);color:var(--g)}
+#app{display:grid;grid-template-columns:230px 1fr 340px;height:100vh}
+aside{background:var(--p);border-right:1px solid var(--ln);padding:18px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+aside img{width:100%;border-radius:8px;margin-bottom:10px}
+.nav{background:none;border:0;text-align:left;padding:10px 12px;border-radius:8px;color:var(--mu)}
+.nav:hover,.nav.on{background:var(--e);color:var(--g)}
+#hist{font-size:13px;color:var(--mu);display:flex;flex-direction:column;gap:4px;margin-top:8px}
+#hist button{background:none;border:0;text-align:left;color:var(--mu);padding:4px 12px}#hist button:hover{color:var(--g)}
+.stat{margin-top:auto;font-size:13px;color:var(--mu);border:1px solid var(--ln);padding:10px;border-radius:8px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g);margin-right:6px}.dot.off{background:#c9a227;box-shadow:none}
+main{display:flex;flex-direction:column;padding:20px 28px;gap:14px;overflow:auto}
+h1{font-size:26px;font-weight:600}h1 b{color:var(--g)}
+.sub{color:var(--mu);margin-top:-8px}
+#stage{position:relative;height:330px;border:1px solid var(--ln);border-radius:14px;background:radial-gradient(circle at 50% 55%,#0d2a13,transparent 65%);flex:none}
+#stage svg.lines{position:absolute;inset:0;width:100%;height:100%}
+.ln{stroke:#1e4a27;stroke-width:1.5;stroke-dasharray:4 6;fill:none}.ln.act{stroke:var(--g);animation:flow .8s linear infinite;filter:drop-shadow(0 0 4px var(--g))}
+@keyframes flow{to{stroke-dashoffset:-20}}
+.node{position:absolute;transform:translate(-50%,-50%);text-align:center;font-size:12px;width:110px}
+.node .ic{width:64px;height:64px;margin:0 auto 4px;border-radius:50%;border:1.5px solid #1e4a27;background:#07100a;display:grid;place-items:center;position:relative;transition:.3s}
+.node svg{width:30px;height:30px;stroke:var(--g);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.node small{display:block;color:var(--mu)}
+.node.working .ic{border-color:var(--g);box-shadow:0 0 22px #39ff1488}
+.node.working .ic::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px solid transparent;border-top-color:var(--g);animation:spin 1s linear infinite}
+.node.completed .ic{border-color:var(--g);background:#0c3b1f}.node.failed .ic{border-color:#ff4d4d}
+@keyframes spin{to{transform:rotate(360deg)}}
+.node.working .a-parse{animation:scan 1.1s ease-in-out infinite alternate}@keyframes scan{from{transform:translateY(-4px)}to{transform:translateY(4px)}}
+.node.working .a-gap{animation:pulse .9s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.25)}}
+.node.working .a-score rect{animation:bar .7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom}
+.node.working .a-score rect:nth-child(2){animation-delay:.2s}.node.working .a-score rect:nth-child(3){animation-delay:.4s}@keyframes bar{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+.node.working .a-val{animation:pulse 1.2s ease-in-out infinite}
+.node.working .a-core{animation:spin 3s linear infinite}
+.bar{height:3px;background:var(--ln);border-radius:2px;margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--g);transition:width .3s}
+.card{border:1px solid var(--ln);border-radius:14px;background:var(--p);padding:16px;flex:none}
+.card h3{font-size:15px;margin-bottom:8px}
+#drop{border:1.5px dashed var(--ln);border-radius:10px;padding:18px;text-align:center;color:var(--mu);transition:.2s}
+#drop.over,#drop:hover{border-color:var(--g);color:var(--g)}
+textarea{width:100%;background:#050705;border:1px solid var(--ln);border-radius:8px;color:inherit;padding:10px;font:inherit;min-height:70px;margin-top:10px;resize:vertical}
+textarea:focus{outline:none;border-color:var(--g)}
+.row{display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.go{margin-left:auto;background:var(--g);color:#031203;border:0;padding:10px 22px;border-radius:8px;font-weight:700;box-shadow:0 0 18px #39ff1455}
+.go:disabled{opacity:.4;box-shadow:none}.ghost{background:none;border:1px solid var(--ln);padding:8px 14px;border-radius:8px}.ghost:hover{border-color:var(--g);color:var(--g)}
+#err{color:#ff7b7b;font-size:13px;margin-top:8px}
+#log{background:var(--p);border-left:1px solid var(--ln);padding:18px;overflow:auto;font-size:13px}
+#log h3{margin-bottom:10px}.ev{padding:6px 0;border-bottom:1px solid #101a12;color:var(--mu)}.ev b{color:var(--g);font-weight:600}.ev.failed b{color:#ff7b7b}
+#modal{position:fixed;inset:0;background:#000d;z-index:40;display:none;place-items:center;backdrop-filter:blur(4px)}#modal.on{display:grid;animation:fade .5s}
+@keyframes fade{from{opacity:0}}
+#box{width:min(1000px,94vw);max-height:90vh;overflow:auto;background:var(--p);border:1px solid var(--g);border-radius:16px;padding:26px;box-shadow:0 0 60px #39ff1433;animation:rise .6s}
+@keyframes rise{from{transform:translateY(30px) scale(.97);opacity:0}}
+.ok{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.ok svg{width:46px;height:46px;stroke:var(--g);fill:none;stroke-width:3;stroke-dasharray:130;animation:draw 1s .2s both}@keyframes draw{from{stroke-dashoffset:130}}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 18px}th,td{padding:8px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}th{color:var(--g)}
+.sc{font-weight:700;color:var(--g)}.tag{display:inline-block;border:1px solid #5a3a1a;color:#e0a458;border-radius:10px;padding:0 8px;font-size:11px;margin:1px}
+h2{font-size:17px;margin:14px 0 4px;color:var(--g)}
+.node.working .a-match circle:first-child{animation:mx .9s ease-in-out infinite alternate}.node.working .a-match circle:last-child{animation:mx .9s ease-in-out infinite alternate-reverse}@keyframes mx{from{transform:translateX(-3px)}to{transform:translateX(3px)}}
+.node.working .a-rep path{stroke-dasharray:10;animation:wr 1s linear infinite}@keyframes wr{from{stroke-dashoffset:10}to{stroke-dashoffset:0}}
+details{border-bottom:1px solid var(--ln);padding:8px 0}summary{cursor:pointer}details p,details ul{margin:6px 0 6px 18px;font-size:13px;color:#cfd8cf}
+@media(max-width:1000px){#app{grid-template-columns:1fr;height:auto;overflow:auto}body{overflow:auto}aside,#log{border:0}#stage{height:300px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+body{overflow:hidden}
+#app{display:grid;grid-template-columns:280px 1fr;height:100vh}
+#side{background:var(--p);border-right:1px solid var(--ln);display:flex;flex-direction:column;padding:16px 14px;gap:4px;overflow:hidden;min-width:0}
+.logo{display:flex;align-items:center;gap:10px;margin-bottom:14px;white-space:nowrap}.logo small{color:var(--mu);font-size:12px;display:block}
+#mark{height:42px;width:auto;filter:drop-shadow(0 0 8px #39ff1466)}
+.brand{font-size:24px;letter-spacing:.06em;font-weight:700;line-height:1.1}.brand i{font-style:normal;color:var(--g)}
+.hb{background:none;border:1px solid var(--ln);border-radius:8px;width:38px;height:38px;font-size:18px;align-items:center;justify-content:center;display:flex;flex:none}.hb:hover{border-color:var(--g);color:var(--g)}
+#burger2{display:none}
+.nav{display:flex;align-items:center;gap:12px;font-size:16px;padding:12px 14px;border-radius:10px;color:#dfe8df;white-space:nowrap}.nav b{color:var(--g);width:20px;text-align:center;font-weight:400}.nav.on{background:var(--e);color:var(--g)}
+.core{margin-top:auto;border:1px solid var(--ln);border-radius:12px;padding:12px;display:flex;gap:12px;align-items:center;font-size:13px;color:var(--mu);white-space:nowrap}.core b{color:var(--g);font-size:14px}
+#mainw{display:flex;flex-direction:column;min-height:0;min-width:0}
+header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--ln)}
+.sp{flex:1}.mu{color:var(--mu);font-size:13px}.st{line-height:1.2;font-size:13px}.st small{display:block;color:#dfe8df}.st b{color:var(--g);font-weight:500}
+.avatar{width:42px;height:42px;border-radius:50%;border:1px solid var(--ln);display:grid;place-items:center;color:var(--g);font-weight:600}
+#scroll{flex:1;overflow:auto;padding:16px 22px 22px;display:flex;flex-direction:column;gap:14px}
+#stage{height:auto;padding:16px 10px 0;text-align:center;position:relative;border:1px solid var(--ln);border-radius:14px;background:radial-gradient(circle at 50% 60%,#0d2a13,transparent 62%);flex:none}
+#stage h2{font-size:36px;font-weight:600;color:#fff;margin:0}#stage h2 b{color:var(--g)}#stage p{color:#dfe8df;margin-top:2px;font-size:18px}
+#arena{position:relative;height:360px;margin-top:-6px}
+.cube{position:absolute;left:50%;top:48%;width:270px;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 0 14px #39ff1488)}
+.cube .rg ellipse{animation:rp 3s ease-in-out infinite}.cube .cb{animation:fl 4s ease-in-out infinite alternate}
+body.run .cube .rg ellipse{animation-duration:1s}body.run .cube .cb{animation-duration:1.4s}
+@keyframes rp{50%{opacity:1}}@keyframes fl{to{transform:translateY(-7px)}}
+.node{width:130px}.node b{font-size:12.5px;font-weight:500;color:#fff;letter-spacing:.02em}.node small{color:var(--g)}.node .ic{width:68px;height:68px}
+#stat{min-height:20px;font-size:14px;color:var(--mu)}
+.task{border:1px solid var(--ln);border-radius:14px;background:var(--p);padding:18px;flex:none}.task h3{font-size:18px;font-weight:500;margin-bottom:12px}
+.tbox{position:relative;border:1px solid #1e5a2c;border-radius:10px;background:#050705;padding:8px}.tbox:focus-within,.tbox.over{border-color:var(--g);box-shadow:0 0 16px #39ff1433}
+.tbox textarea{border:0;background:none;min-height:100px;margin:0;padding:6px 6px 38px;resize:none;display:block;width:100%}
+#chips{display:flex;flex-wrap:wrap;gap:6px}#chips:not(:empty){margin-bottom:6px}.chip{border:1px solid #1e5a2c;background:var(--e);border-radius:14px;padding:2px 10px;font-size:12px}.chip b{cursor:pointer;margin-left:6px;color:var(--g)}
+#plus{position:absolute;left:10px;bottom:10px;width:32px;height:32px;border-radius:50%;border:1px solid var(--ln);background:none;font-size:20px;line-height:1}#plus:hover{border-color:var(--g);color:var(--g)}
+.trow{display:flex;gap:12px;margin-top:12px;align-items:center;flex-wrap:wrap}.trow .go{margin-left:auto;padding:12px 26px}
+.dd{position:relative}.menu{display:none;position:absolute;bottom:115%;left:0;min-width:320px;background:var(--p);border:1px solid var(--g);border-radius:10px;padding:6px;z-index:20}.menu.on{display:block}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:6px;color:#dfe8df}.menu button:hover{background:var(--e)}.menu label{display:block;padding:8px 10px;font-size:13px}
+#page{display:none}#page h2{margin-bottom:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:10px}.cd{border:1px solid var(--ln);border-radius:12px;background:var(--p);padding:14px}.cd b{display:block;font-size:22px;color:var(--g)}.cd small{color:var(--mu)}
+.mi{width:28px;height:28px;stroke:var(--g);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
+.row2{display:block;width:100%;text-align:left;border:1px solid var(--ln);background:var(--p);border-radius:10px;padding:12px 14px;margin-bottom:8px}.row2:hover{border-color:var(--g)}.row2 small{display:block;color:var(--mu)}
+#log{position:fixed;right:0;top:0;bottom:0;width:340px;z-index:30;transform:translateX(102%);transition:transform .35s;box-shadow:0 0 40px #000;border-left:1px solid var(--g)}body.act #log{transform:none}
+.pre{white-space:pre-wrap;font-size:13.5px;line-height:1.6;background:#050705;border:1px solid var(--ln);border-radius:8px;padding:12px;max-height:320px;overflow:auto}
+.node.working .a-code{animation:cd .8s ease-in-out infinite alternate}@keyframes cd{from{transform:scale(.85)}to{transform:scale(1.15)}}
+@media(min-width:901px){body.hide #app{grid-template-columns:0 1fr}body.hide #side{padding:0;border:0}body.hide #burger2{display:flex}}
+@media(max-width:900px){#app{grid-template-columns:1fr}#side{position:fixed;inset:0 auto 0 0;width:280px;z-index:30;transition:transform .3s;box-shadow:0 0 40px #000}body.hide #side{transform:translateX(-102%)}#burger2{display:flex}#stage h2{font-size:26px}#arena{height:420px}.node{width:100px}#scroll{padding:12px}header{padding:10px 12px}.cube{width:200px}}
+</style></head><body>
+<div id="intro"><canvas id="pc"></canvas><div id="tag">ONE INTELLIGENCE. MULTIPLE MINDS. INFINITE POSSIBILITIES.</div><button id="skip">Skip intro</button></div>
+
+<div id="app">
+<div id="side"><div class="logo"><button class="hb" id="burger" aria-label="Collapse sidebar">&#9776;</button><img id="mark" src="/assets/mark.png" alt="STRATA AI"><div><div class="brand">STRATA <i>AI</i></div><small>Think. Collaborate. Execute.</small></div></div>
+<nav style="display:flex;flex-direction:column;gap:4px"><button class="nav on" data-p="dash"><b>&#8962;</b>Dashboard</button><button class="nav" data-p="new"><b>&#8853;</b>New Task</button><button class="nav" data-p="lib"><b>&#9636;</b>Task Library</button><button class="nav" data-p="net"><b>&#10043;</b>Agent Network</button><button class="nav" data-p="tools"><b>&#9874;</b>Tools</button><button class="nav" data-p="mem"><b>&#9707;</b>Memory</button><button class="nav" data-p="ana"><b>&#9638;</b>Analytics</button><button class="nav" data-p="set"><b>&#9881;</b>Settings</button></nav>
+<div class="core"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#39FF14" stroke-width="1.5"><path d="M22 5l14 8v16l-14 8-14-8V13z"/><path d="M22 21l14-8M22 21L8 13M22 21v16"/></svg><div><b>STRATA CORE</b><br><span class="dot" id="sd2"></span><span id="cs">Checking…</span><br><span id="cs2">&nbsp;</span></div></div></div>
+<section id="mainw"><header><button class="hb" id="burger2" aria-label="Open sidebar">&#9776;</button><span class="sp"></span><span class="dot" id="sd" style="margin:0"></span><span class="st"><small>System Status</small><b id="st">Checking…</b></span><button class="ghost" id="actb">Agent activity</button><span class="avatar">SA</span></header>
+<div id="scroll"><div id="dash" style="display:flex;flex-direction:column;gap:14px"><div id="stage"><h2>Welcome to <b>STRATA AI</b></h2><p>Intelligent Multi-Agent System</p><div id="arena"><svg class="lines" id="lines"></svg><svg class="cube" viewBox="0 0 270 230"><g class="rg" fill="none" stroke="#39FF14"><ellipse cx="135" cy="170" rx="130" ry="36" opacity=".2"/><ellipse cx="135" cy="170" rx="100" ry="27" opacity=".3"/><ellipse cx="135" cy="170" rx="70" ry="18" opacity=".5"/><ellipse cx="135" cy="170" rx="42" ry="10" opacity=".85" stroke-width="2.5"/></g>
+<g class="cb" stroke="#39FF14" stroke-width="1.6" stroke-linejoin="round" fill="#39ff1412"><path d="M135 30L190 60V115L135 145L80 115V60Z"/><path d="M135 90V145M80 60L135 90L190 60" fill="none"/><path d="M135 145V170" stroke-width="3"/></g></svg></div></div><div id="stat"></div>
+<section class="task"><h3>Enter Your Task / Objective</h3><div class="tbox" id="bar"><div id="chips"></div><textarea id="q" rows="3" placeholder="Describe your task in detail. STRATA AI will analyze, plan, and execute…"></textarea><button id="plus" title="Attach PDF, DOCX or TXT files">+</button><input type="file" id="fi" multiple accept=".pdf,.docx,.txt,.md" hidden></div>
+<div class="trow"><div class="dd"><button class="ghost" id="exb">&#9776; Example Tasks &#9662;</button><div class="menu" id="exm"></div></div><button class="go" id="send">&#9655; Run STRATA AI</button></div></section></div>
+<div id="page"></div></div></section>
+<div id="log"><h3>Agent activity</h3><div id="evs"><div class="ev">Waiting for a task.</div></div></div>
+</div>
+<div id="modal"><div id="box"></div></div>
+<script>
+const $=s=>document.querySelector(s);
+/* ---------- Intro: particles assemble the logo ---------- */
+(function(){
+ const intro=$('#intro');
+ const end=()=>{intro.classList.add('out');localStorage.setItem('strataSeen','1');setTimeout(()=>intro.remove(),950);cancelAnimationFrame(raf)};
+ $('#skip').onclick=end; let raf;
+ if(localStorage.getItem('strataSeen')){intro.remove();return}
+ const c=$('#pc'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+ const img=new Image();img.src='/assets/logo.png';
+ img.onload=()=>{
+  const W=Math.min(innerWidth*.8,innerHeight*.8*img.width/img.height),H=W*img.height/img.width,ox=(innerWidth-W)/2,oy=(innerHeight-H)/2-10;
+  const o=document.createElement('canvas');o.width=240;o.height=Math.round(240*img.height/img.width);const ox2=o.getContext('2d');ox2.drawImage(img,0,0,o.width,o.height);
+  const d=ox2.getImageData(0,0,o.width,o.height).data,P=[];
+  for(let j=0;j<o.height;j+=2)for(let i=0;i<o.width;i+=2){const k=(j*o.width+i)*4;if(d[k+1]>90&&d[k+1]>d[k]*1.3)P.push({tx:ox+i/o.width*W,ty:oy+j/o.height*H,x:Math.random()*c.width,y:Math.random()*c.height,z:Math.random()*.8+.4,g:d[k+1]})}
+  const t0=performance.now();
+  const f=()=>{const t=(performance.now()-t0)/1000,k=Math.min(1,Math.max(0,(t-.6)/3));const e=k*k*(3-2*k);
+   x.fillStyle='rgba(5,7,5,.22)';x.fillRect(0,0,c.width,c.height);
+   for(const p of P){p.x+=(p.tx-p.x)*(.02+.08*e)+(1-e)*Math.sin(t*2+p.y)*.6;p.y+=(p.ty-p.y)*(.02+.08*e)+(1-e)*Math.cos(t*2+p.x)*.6;
+    x.fillStyle=`rgba(57,255,20,${.35+.65*e*p.g/255})`;x.fillRect(p.x,p.y,p.z*1.8,p.z*1.8)}
+   if(t>3.8){x.globalAlpha=Math.max(0,1-(t-3.8)*1.2);x.drawImage(img,ox,oy,W,H);x.globalAlpha=1}
+   if(t>3.6)$('#tag').style.opacity=1;
+   if(t>6.5)return end();raf=requestAnimationFrame(f)};f();
+ };
+})();
+
+
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const I={doc:'<g class="a-parse"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></g>',lens:'<g class="a-gap"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></g>',
+ match:'<g class="a-match"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></g>',bars:'<g class="a-score"><rect x="4" y="12" width="4" height="8"/><rect x="10" y="6" width="4" height="14"/><rect x="16" y="9" width="4" height="11"/></g>',
+ rep:'<g class="a-rep"><path d="M6 4h12v17H6z"/><path d="M9 9h6"/><path d="M9 13h6"/><path d="M9 17h4"/></g>',code:'<g class="a-code"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></g>',
+ shield:'<g class="a-val"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></g>',core:'<g class="a-core"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></g>'};
+const D={core:['STRATA CORE','Orchestrator','core'],parser:['PARSER','Extracts data','doc'],gaps:['GAP CHECK','Missing info','lens'],matcher:['MATCHER','Skills vs job','match'],ranker:['RANKER','Orders candidates','bars'],reporter:['REPORTER','Writes reports','rep'],
+ reader:['READER','Reads documents','doc'],analyst:['ANALYST','Finds insights','lens'],planner:['PLANNER','Builds plans','bars'],writer:['WRITER','Drafts content','rep'],coder:['CODER','Writes code','code'],verifier:['VERIFIER','Checks outputs','shield']};
+const stage=$('#stage'),arena=$('#arena'),lines=$('#lines'),NS='http://www.w3.org/2000/svg',IDLE=['reader','planner','analyst','verifier'];
+function node(k,x,y){const d=document.createElement('div');d.className='node';d.id='n-'+k;d.style.left=x+'%';d.style.top=y+'%';
+ d.innerHTML=`<div class="ic"><svg viewBox="0 0 24 24">${I[D[k][2]]}</svg></div><b>${D[k][0]}</b><small>${D[k][1]}</small><div class="bar"><i></i></div>`;arena.appendChild(d)}
+function build(plan){arena.querySelectorAll('.node').forEach(n=>n.remove());lines.innerHTML='';const n=plan.length;
+ plan.forEach((k,i)=>{const a=(n>1?-200+i*220/(n-1):-90)*Math.PI/180,x=50+39*Math.cos(a),y=48+30*Math.sin(a);node(k,x,y);
+  const l=document.createElementNS(NS,'line');l.id='l-'+k;l.setAttribute('class','ln');l.setAttribute('x1',x+'%');l.setAttribute('y1',y+'%');l.setAttribute('x2','50%');l.setAttribute('y2','48%');lines.appendChild(l)});node('core',50,88)}
+function setAgent(k,s,data){const n=$('#n-'+k);if(!n)return;n.className='node '+s;$('#l-'+k)?.setAttribute('class','ln'+(s==='working'?' act':''));
+ if(data&&data.total)n.querySelector('.bar i').style.width=(data.done/data.total*100)+'%'}
+function log(e){const d=document.createElement('div');d.className='ev '+e.status;d.innerHTML=`<b>${D[e.agent]?.[0]||e.agent}</b> · ${esc(e.msg)}`;const v=$('#evs');if(v.firstChild?.textContent==='Waiting for a task.')v.innerHTML='';v.prepend(d)}
+build(IDLE);
+
+/* ---------- Task card ---------- */
+let docs=[],JID=null,ctx=[],busy=false;
+const EX=['Rank these resumes against this job description: ','Summarize the attached PDF in plain language','Extract key facts, dates and risks from the attached documents','Compare the attached documents and list the differences','Turn the attached document into an action plan'];
+$('#exm').innerHTML=EX.map((t,i)=>`<button data-i="${i}">${esc(t.replace(': ',''))}</button>`).join('');
+$('#exm').onclick=e=>{const i=e.target.dataset.i;if(i!=null){$('#q').value=EX[i];$('#q').focus();$('#exm').classList.remove('on')}};
+$('#exb').onclick=()=>$('#exm').classList.toggle('on');
+document.addEventListener('click',e=>{if(!e.target.closest('.dd'))document.querySelectorAll('.menu').forEach(m=>m.classList.remove('on'))});
+$('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};
+function chips(){const c=$('#chips');c.innerHTML=(JID&&ctx.length?`<span class="chip">${ctx.length} file(s) from last task <b data-x="ctx">×</b></span>`:'')+docs.map((f,i)=>`<span class="chip">${esc(f.name)} <b data-x="${i}">×</b></span>`).join('');
+ c.querySelectorAll('b').forEach(b=>b.onclick=()=>{b.dataset.x==='ctx'?(JID=null,ctx=[]):docs.splice(+b.dataset.x,1);chips()})}
+const addFiles=fl=>{docs.push(...[...fl].filter(f=>/\.(pdf|docx|txt|md)$/i.test(f.name)));chips()};
+$('#plus').onclick=()=>$('#fi').click();$('#fi').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+const bar=$('#bar');bar.ondragover=e=>{e.preventDefault();bar.classList.add('over')};bar.ondragleave=()=>bar.classList.remove('over');bar.ondrop=e=>{e.preventDefault();bar.classList.remove('over');addFiles(e.dataTransfer.files)};
+$('#send').onclick=send;
+function addMsg(k,t,f=[],btn){const s=$('#stat');s.style.color=k.includes('bad')?'#ff9a9a':'#cfe8cf';s.textContent=t+(f.length?' · '+f.join(', '):'');
+ if(btn){const b=document.createElement('button');b.className='ghost';b.style.marginLeft='12px';b.textContent=btn[0];b.onclick=btn[1];s.appendChild(b)}}
+function showError(message){$('#box').innerHTML=`<h1 style="font-size:22px;color:#ff7b7b">Task could not be completed</h1><p style="margin-top:12px">${esc(message||'An unexpected error occurred.')}</p><div class="row"><button class="go" onclick="$('#modal').classList.remove('on')">Close</button></div>`;$('#modal').classList.add('on')}
+const fin=()=>{busy=false;$('#send').disabled=false;document.body.classList.remove('run')};
+async function send(){const q=$('#q').value.trim();if(!q||busy)return;busy=true;$('#send').disabled=true;
+  const formData = new FormData();
+  formData.append('prompt', q);
+  if(JID) formData.append('job_id', JID);
+  docs.forEach((f,i)=>formData.append('files', f));
+  addMsg('sys','Task sent: '+q.slice(0,90),docs.map(f=>f.name));
+  $('#q').value='';$('#evs').innerHTML='';document.body.classList.add('run');build(IDLE);setAgent('core','working',{});
+  let r, j;
+  try {
+    r = await fetch('/api/task', {method:'POST', body: formData});
+    j = await r.json();
+  } catch(e) {
+    r = {ok:false};
+    j = {error:'Cannot reach the STRATA AI server. Is the backend running?'};
+  }
+  if(!r.ok){addMsg('sys bad',j.error);showError(j.error);fin();return}
+  JID=j.job_id;ctx=j.files;docs=[];chips();stream(JID);
+}
+function stream(id){const es=new EventSource('/api/events/'+id);
+ es.onmessage=m=>{const e=JSON.parse(m.data);log(e);if(e.type==='plan')build(e.data.plan);setAgent(e.agent,e.status,e.data);
+  if(e.type==='done'){es.close();const r=e.data.result;addMsg('sys','Completed: '+(r.title||'task'),[],['Open result',()=>show(r)]);setTimeout(()=>show(r),900);fin()}
+  if(e.type==='error'){es.close();addMsg('sys bad',e.msg);showError(e.msg);fin()}};
+ es.onerror=()=>{es.close();showError('The connection to the task stream was interrupted. Check the server and try again.');fin()}}
+
+/* ---------- Sidebar, pages, status ---------- */
+const hide=v=>document.body.classList.toggle('hide',v);if(innerWidth<900)hide(true);
+$('#burger').onclick=$('#burger2').onclick=()=>hide();$('#actb').onclick=()=>document.body.classList.toggle('act');
+function newTask(){JID=null;ctx=[];docs=[];chips();$('#stat').textContent='';$('#evs').innerHTML='<div class="ev">Waiting for a task.</div>';build(IDLE)}
+async function page(name){document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.p===name));
+ $('#dash').style.display=name==='dash'?'flex':'none';const P=$('#page');P.style.display=name==='dash'?'none':'block';if(name==='dash')return;
+ const S=await fetch('/api/status').then(r=>r.json()).catch(()=>({})),H=(name==='lib'||name==='ana')?await fetch('/api/history').then(r=>r.json()).catch(()=>[]):[];let h='';
+ if(name==='lib')h='<h2>Task Library</h2>'+(H.length?H.map(r=>`<button class="row2" data-id="${r.id}"><b>${esc(r.title||'Untitled task')}</b><small>${new Date(r.ts*1000).toLocaleString()} · ${r.kind==='general'?'task':'resume screening'}</small></button>`).join(''):'<p class="mu">No tasks yet. Run one from the dashboard.</p>');
+ if(name==='ana')h=`<h2>Analytics</h2><div class="cards"><div class="cd"><b>${H.length}</b><small>tasks run</small></div><div class="cd"><b>${H.filter(r=>r.kind==='screening').length}</b><small>resume screenings</small></div><div class="cd"><b>${H.filter(r=>r.kind==='general').length}</b><small>general tasks</small></div></div>`;
+ if(name==='net')h='<h2>Agent Network</h2><div class="cards">'+Object.entries(D).map(([k,v])=>`<div class="cd"><svg class="mi" viewBox="0 0 24 24">${I[v[2]]}</svg><b style="font-size:15px">${v[0]}</b><small>${v[1]}</small></div>`).join('')+'</div>';
+ if(name==='tools')h=`<h2>Tools</h2><div class="cards"><div class="cd"><b style="font-size:15px">Document reader</b><small>PDF, DOCX, TXT, MD files</small></div><div class="cd"><b style="font-size:15px">Language model</b><small>${esc(S.model||'not connected')}</small></div><div class="cd"><b style="font-size:15px">Task store</b><small>SQLite (strata.db)</small></div></div>`;
+ if(name==='mem')h='<h2>Memory</h2>'+(ctx.length?`<p class="mu">Files available for follow-up tasks:</p><ul style="margin:8px 0 0 18px">${ctx.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'<p class="mu">No files in memory. Attach files with + on the dashboard. They stay available until you start a New Task.</p>');
+ if(name==='set')h=`<h2>Settings</h2><div class="cards"><div class="cd"><b style="font-size:15px">AI provider</b><small>${S.ai_configured?'Connected · '+esc(S.model):'Add GROQ_API_KEY to backend/.env'}</small></div></div>`;
+ P.innerHTML=h;P.querySelectorAll('.row2').forEach(b=>b.onclick=()=>fetch('/api/history/'+b.dataset.id).then(r=>r.json()).then(show))}
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{const p=b.dataset.p;if(p==='new'){newTask();page('dash')}else page(p);if(innerWidth<900)hide(true)});
+fetch('/api/status').then(r=>r.json()).then(s=>{const ok=s.ai_configured;$('#st').textContent=ok?'All Systems Operational':'AI offline: add API key';$('#cs').textContent=ok?'Online':'Offline';$('#cs2').textContent=ok?'System Operational':'Groq API key required';
+ ['sd','sd2'].forEach(i=>$('#'+i).classList.toggle('off',!ok));});
+$('#modal').onclick=e=>{if(e.target.id==='modal')$('#modal').classList.remove('on')};
+
+/* ---------- Results ---------- */
+function rr(){$('#modal').classList.remove('on');page('dash');$('#q').value='Re-rank the same candidates with this changed job requirement: ';$('#q').focus()}
+const ul=(t,a)=>a&&a.length?`<h2>${t}</h2><ul style="margin-left:18px">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+const gtxt=()=>[RES.title,'',RES.summary,'',RES.detail,'','Key findings:',...RES.findings.map(x=>'- '+x),'','Recommendations:',...RES.recommendations.map(x=>'- '+x)].join('\n');
+function showGen(r){RES=r;$('#box').innerHTML=`<div class="ok"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21"/><path d="M14 25l7 7 14-15"/></svg><div><h1 style="font-size:22px">TASK COMPLETED</h1><span class="sub">${esc(r.title)}</span></div></div>
+ <h2>Executive summary</h2><p>${esc(r.summary)}</p><h2>Detailed output</h2><div class="pre">${esc(r.detail)}</div>${ul('Key findings',r.findings)}${ul('Recommendations',r.recommendations)}${ul('Verifier notes',r.issues)}${ul('Sources',r.sources)}
+ <h2>Agent contributions</h2>${r.contributions.map(c=>`<details><summary>${D[c.agent]?.[0]||c.agent}: ${esc(c.task)}</summary><div class="pre">${esc(c.output)}</div></details>`).join('')}
+ <div class="row"><button class="ghost" onclick="cp()">Copy result</button>${r.game?'<button class="ghost" onclick="downloadGame()">Download Game</button>':''}<button class="ghost" onclick="dl()">Download PDF</button><button class="go" onclick="$('#modal').classList.remove('on')">Close</button></div>`;$('#modal').classList.add('on')}
+function show(r){RES=r;r.kind==='general'?showGen(r):showScreen(r)}
+let RES;const RC={high:'#39FF14',medium:'#c9d92b',low:'#e0a458',none:'#ff7b7b'};
+const rt=x=>`<span class="tag" style="color:${RC[x]};border-color:${RC[x]}">${x}</span>`;
+function showScreen(r){RES=r;const c=r.candidates,irr=c.filter(x=>['low','none'].includes(x.relevance));
+ $('#box').innerHTML=`<div class="ok"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21"/><path d="M14 25l7 7 14-15"/></svg><div><h1 style="font-size:22px">TASK COMPLETED</h1><span class="sub">${r.total} resumes ranked · version ${r.version}</span></div></div>
+ ${r.summary?`<h2>Executive summary</h2><p>${esc(r.summary)}</p>`:''}${r.flags.length?`<h2>Ranking notes</h2><ul>${r.flags.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:''}
+ <h2>Ranking</h2><table><tr><th>#</th><th>Candidate</th><th>Score</th><th>Relevance</th><th>Skills</th><th>Decision</th></tr>
+ ${c.map(x=>`<tr><td>${x.rank}</td><td>${esc(x.name)}<br><small style="color:var(--mu)">${esc(x.file)}</small></td><td class="sc">${x.score}</td><td>${rt(x.relevance)}</td><td>Has: ${esc(x.matched_skills.join(', ')||'none')}<br><small style="color:var(--mu)">Lacks: ${esc(x.missing_skills.join(', ')||'none')}</small></td><td>${esc(x.report.recommendation)}</td></tr>`).join('')}</table>
+ <h2>Irrelevant experience (${irr.length})</h2><p>${irr.map(x=>esc(x.name)).join(', ')||'None flagged.'}</p>
+ <h2>Resumes with missing information (${r.missing_report.length})</h2><table><tr><th>Resume</th><th>Missing</th></tr>
+ ${r.missing_report.map(m=>`<tr><td>${esc(m.name)}<br><small style="color:var(--mu)">${esc(m.file)}</small></td><td>${m.missing.map(f=>`<span class="tag">${f}</span>`).join('')}</td></tr>`).join('')||'<tr><td colspan=2>None. All resumes are complete.</td></tr>'}</table>
+ <h2>Evaluation reports</h2>${c.map(x=>`<details><summary>#${x.rank} ${esc(x.name)} · ${x.score} · ${esc(x.report.recommendation)}</summary><p>${esc(x.report.overview)}</p><ul><li>Strengths: ${esc((x.report.strengths||[]).join('; '))}</li><li>Gaps: ${esc((x.report.gaps||[]).join('; '))}</li><li>Missing information: ${esc((x.report.missing_information||[]).join(', ')||'none')}</li></ul><p>${esc(x.report.reasoning)}</p></details>`).join('')}
+ <div class="row"><button class="ghost" onclick="cp()">Copy result</button><button class="ghost" onclick="dl()">Download CSV</button><button class="ghost" onclick="rr()">Change requirements and re-rank</button><button class="go" onclick="$('#modal').classList.remove('on')">Close</button></div>`;
+ $('#modal').classList.add('on')}
+const csv=()=>['rank,name,file,score,relevance,decision,matched_skills,missing_skills,missing_info,reasoning',...RES.candidates.map(c=>[c.rank,c.name,c.file,c.score,c.relevance,c.report.recommendation,c.matched_skills.join('|'),c.missing_skills.join('|'),c.missing.join('|'),c.report.reasoning].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(','))].join('\n');
+const cp=()=>navigator.clipboard.writeText(RES.kind==='general'?gtxt():csv());
+function downloadGame(){
+ const coder=RES.contributions?.find(c=>c.agent==='coder'),output=coder?.output||'';
+ const fenced=output.match(/```(?:html)?\s*([\s\S]*?)```/i),start=output.search(/<!doctype html|<html\b/i);
+ const source=fenced?fenced[1].trim():start>=0?output.slice(start).trim():'';
+ if(!source){addMsg('sys bad','The coder did not return a complete HTML file.');return}
+ const url=URL.createObjectURL(new Blob([source],{type:'text/html'})),a=document.createElement('a');a.href=url;a.download='strata-game.html';a.click();URL.revokeObjectURL(url);
+}
+async function dl(){
+ if(RES.kind==='general'){
+  try{
+   const response=await fetch('/api/export/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(RES)});
+   if(!response.ok)throw new Error('PDF export failed');
+   const url=URL.createObjectURL(await response.blob()),a=document.createElement('a');a.href=url;a.download='strata-analysis.pdf';a.click();URL.revokeObjectURL(url);
+  }catch(e){addMsg('sys bad','Could not create the PDF. Please try again.')}
+  return
+ }
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv()],{type:'text/csv'}));a.download='strata-ranking.csv';a.click();
+}
+</script></body></html>
