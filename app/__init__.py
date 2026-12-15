@@ -1,0 +1,1 @@
+"""STRATA AI backend package."""

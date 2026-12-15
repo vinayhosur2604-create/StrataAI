@@ -1,9 +1,5 @@
-.env
-**/.env
+groq_api_key.txt
 .venv/
-**/.venv/
 __pycache__/
-**/__pycache__/
 *.py[cod]
-*.db
-.dist/
+artifacts/
